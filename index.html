@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸運抽禮物小遊戲</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --secondary-color: #4ecdc4;
+            --accent-color: #45b7d1;
+            --bg-color: #f7f9fc;
+            --text-color: #2d3436;
+            --gold: #ffd700;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-color);
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+        }
+
+        h1 { margin-bottom: 5px; color: var(--primary-color); }
+        
+        /* 新增功能按鈕區 */
+        .utility-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn-small {
+            padding: 5px 12px;
+            font-size: 0.9rem;
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 15px;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-small:hover {
+            background-color: #f0f0f0;
+            border-color: #999;
+            color: #333;
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            background: #eee;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        /* 禮物盒網格 */
+        .gift-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .gift-box {
+            aspect-ratio: 1;
+            background-color: var(--secondary-color);
+            border-radius: 10px;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 0 #3b9e96;
+            user-select: none;
+        }
+
+        .gift-box:active { transform: translateY(4px); box-shadow: none; }
+        
+        /* 狀態：已開啟 */
+        .gift-box.opened {
+            background-color: #ddd;
+            box-shadow: none;
+            cursor: default;
+            transform: none;
+        }
+        
+        /* 狀態：大獎 */
+        .gift-box.is-grand {
+            background-color: #fff5cc;
+            border: 2px solid var(--gold);
+        }
+
+        /* 動畫：搖晃 */
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(5deg); }
+            50% { transform: rotate(0eg); }
+            75% { transform: rotate(-5deg); }
+            100% { transform: rotate(0deg); }
+        }
+        .shaking { animation: shake 0.5s infinite; }
+
+        /* 動畫：洗牌 */
+        @keyframes shuffleFade {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .shuffling .gift-box { animation: shuffleFade 1s ease-in-out; }
+
+        /* 彈窗系統 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 90%;
+            width: 350px;
+            text-align: center;
+            position: relative;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 80vh; /* 防止內容過長 */
+            overflow-y: auto; /* 允許滾動 */
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .prize-icon { font-size: 5rem; margin: 10px 0; display: block; }
+        .prize-name { font-size: 1.5rem; font-weight: bold; margin-bottom: 20px; }
+        .grand-prize-visual {
+            color: var(--primary-color);
+            text-shadow: 0 0 10px var(--gold);
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-weight: bold;
+        }
+        button:hover { opacity: 0.9; }
+
+        .btn-confirm { background-color: var(--primary-color); color: white; }
+        .btn-reset { background-color: var(--text-color); color: white; }
+        .btn-check { background-color: var(--secondary-color); color: white; }
+        
+        .btn-close-x {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            color: #999;
+            font-size: 1.5rem;
+            padding: 0;
+            width: auto;
+            border: none;
+        }
+        .btn-close-x:hover { background: none; color: #333; }
+
+        /* 剩餘清單樣式 */
+        .remain-list {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+            margin-top: 10px;
+        }
+        .remain-list li {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+        .remain-list span { margin-right: 10px; font-size: 1.5rem; }
+
+        /* 規則文字樣式 */
+        .rules-content {
+            text-align: left;
+            line-height: 1.6;
+            color: #555;
+            font-size: 0.9rem;
+        }
+        .rules-content h4 {
+            margin: 10px 0 5px 0;
+            color: var(--primary-color);
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>🎁 幸運抽抽樂</h1>
+    
+    <!-- 新增功能按鈕 -->
+    <div class="utility-bar">
+        <button class="btn-small" onclick="openRules()">📖 遊戲規則</button>
+        <button class="btn-small" onclick="checkRemainingFromMain()">🔍 查看剩餘</button>
+    </div>
+
+    <div class="info-bar">
+        <span id="round-display">第 1 輪</span>
+        <span id="remaining-display">剩餘禮物: 6</span>
+    </div>
+
+    <div class="gift-grid" id="grid">
+        <!-- 禮物盒將由 JS 生成 -->
+    </div>
+</div>
+
+<!-- 中獎視窗 -->
+<div class="modal-overlay" id="prize-modal">
+    <div class="modal">
+        <h2 id="modal-title">恭喜中獎！</h2>
+        <div class="prize-icon" id="modal-icon">🎉</div>
+        <div class="prize-name" id="modal-name">禮物名稱</div>
+        <div class="btn-group" id="modal-buttons">
+            <!-- 按鈕動態生成 -->
+        </div>
+    </div>
+</div>
+
+<!-- 剩餘禮物清單視窗 -->
+<div class="modal-overlay" id="list-modal">
+    <div class="modal">
+        <button class="btn-close-x" onclick="closeListModal()">×</button>
+        <h3>本輪剩餘禮物</h3>
+        <ul class="remain-list" id="remain-list-content">
+            <!-- 列表動態生成 -->
+        </ul>
+    </div>
+</div>
+
+<!-- 遊戲規則視窗 -->
+<div class="modal-overlay" id="rules-modal">
+    <div class="modal">
+        <button class="btn-close-x" onclick="closeRules()">×</button>
+        <h3>遊戲規則說明</h3>
+        <div class="rules-content">
+            <h4>Step.1 初始階段</h4>
+            <p>畫面上有6個未開的禮物盒。</p>
+            
+            <h4>Step.2 抽選禮物</h4>
+            <p>點選禮物盒，觀看開啟動畫並獲得獎品。</p>
+            
+            <h4>Step.3 循環抽選</h4>
+            <p>已打開的禮物保持開啟，可繼續抽選剩下未開的禮物。</p>
+            
+            <h4>Step.4 獲得大獎</h4>
+            <p>若抽到本輪大獎，可選擇【重置禮物】進入下一輪，或【繼續抽】剩下的禮物。</p>
+            
+            <h4>Step.5 & 6 重置與循環</h4>
+            <p>當本輪禮物抽完或選擇重置時，所有禮物將重新洗牌並補滿，輪數+1。</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 遊戲設定與資料 ---
+    const GRAND_PRIZE_ID = 'grand';
+    
+    // 獎品池配置
+    const prizeConfig = [
+        { id: GRAND_PRIZE_ID, name: '✨豪華大獎✨', icon: '💎', isGrand: true },
+        { id: 'p1', name: '可愛泰迪熊', icon: '🧸', isGrand: false },
+        { id: 'p2', name: '美味糖果', icon: '🍬', isGrand: false },
+        { id: 'p3', name: '遊戲主機', icon: '🎮', isGrand: false },
+        { id: 'p4', name: '幸運氣球', icon: '🎈', isGrand: false },
+        { id: 'p5', name: '現金紅包', icon: '🧧', isGrand: false }
+    ];
+
+    // 遊戲狀態
+    let gameState = {
+        round: 1,
+        boxes: [], 
+        openedIndices: [], 
+        isProcessing: false
+    };
+
+    // 視窗導航來源紀錄
+    let listSource = null; // 'main' or 'prize'
+
+    // DOM 元素
+    const gridEl = document.getElementById('grid');
+    const roundDisplay = document.getElementById('round-display');
+    const remainDisplay = document.getElementById('remaining-display');
+    
+    const prizeModal = document.getElementById('prize-modal');
+    const listModal = document.getElementById('list-modal');
+    const rulesModal = document.getElementById('rules-modal');
+    
+    const modalTitle = document.getElementById('modal-title');
+    const modalIcon = document.getElementById('modal-icon');
+    const modalName = document.getElementById('modal-name');
+    const modalButtons = document.getElementById('modal-buttons');
+    const remainListContent = document.getElementById('remain-list-content');
+
+    // --- 初始化遊戲 ---
+    function initGame() {
+        startRound();
+    }
+
+    // --- 開始新的一輪 ---
+    function startRound() {
+        gridEl.classList.add('shuffling');
+        setTimeout(() => {
+            gameState.boxes = shuffle([...prizeConfig]);
+            gameState.openedIndices = [];
+            gameState.isProcessing = false;
+            updateHeader();
+            renderGrid();
+            gridEl.classList.remove('shuffling');
+        }, 500);
+    }
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function updateHeader() {
+        roundDisplay.textContent = `第 ${gameState.round} 輪`;
+        remainDisplay.textContent = `剩餘禮物: ${6 - gameState.openedIndices.length}`;
+    }
+
+    // --- 渲染禮物盒 ---
+    function renderGrid() {
+        gridEl.innerHTML = '';
+        gameState.boxes.forEach((prize, index) => {
+            const box = document.createElement('div');
+            box.className = 'gift-box';
+            
+            if (gameState.openedIndices.includes(index)) {
+                box.classList.add('opened');
+                box.textContent = prize.icon;
+                if (prize.isGrand) box.classList.add('is-grand');
+            } else {
+                box.textContent = '🎁';
+                box.onclick = () => openBox(index);
+            }
+            gridEl.appendChild(box);
+        });
+    }
+
+    // --- 開啟禮物 ---
+    function openBox(index) {
+        if (gameState.isProcessing || gameState.openedIndices.includes(index)) return;
+        
+        gameState.isProcessing = true;
+        const boxEls = document.querySelectorAll('.gift-box');
+        const targetBox = boxEls[index];
+        const prize = gameState.boxes[index];
+
+        targetBox.classList.add('shaking');
+
+        setTimeout(() => {
+            targetBox.classList.remove('shaking');
+            targetBox.classList.add('opened');
+            targetBox.textContent = prize.icon;
+            
+            if (prize.isGrand) targetBox.classList.add('is-grand');
+
+            gameState.openedIndices.push(index);
+            updateHeader(); 
+
+            showPrizeResult(prize); 
+            gameState.isProcessing = false;
+        }, 600);
+    }
+
+    // --- 顯示中獎結果 ---
+    function showPrizeResult(prize) {
+        modalIcon.textContent = prize.icon;
+        modalName.textContent = prize.name;
+        modalButtons.innerHTML = ''; 
+
+        const isLastBox = gameState.openedIndices.length === 6;
+
+        if (prize.isGrand) {
+            modalTitle.textContent = "✨ 恭喜抽中大獎！ ✨";
+            modalName.classList.add('grand-prize-visual');
+            modalIcon.classList.add('grand-prize-visual');
+        } else {
+            modalTitle.textContent = "恭喜中獎！";
+            modalName.classList.remove('grand-prize-visual');
+            modalIcon.classList.remove('grand-prize-visual');
+        }
+
+        // 按鈕邏輯
+        if (isLastBox) {
+            createButton('重置禮物 (進入下一輪)', 'btn-reset', resetGame);
+        } else if (prize.isGrand) {
+            createButton('繼續抽', 'btn-confirm', closePrizeModal);
+            // 這裡指定來源為 'prize'
+            createButton('確認本輪剩餘禮物', 'btn-check', () => showRemainList('prize'));
+            createButton('重置禮物 (進入下一輪)', 'btn-reset', resetGame);
+        } else {
+            createButton('繼續抽', 'btn-confirm', closePrizeModal);
+        }
+
+        prizeModal.style.display = 'flex';
+    }
+
+    function createButton(text, className, onClick) {
+        const btn = document.createElement('button');
+        btn.textContent = text;
+        btn.className = className;
+        btn.onclick = onClick;
+        modalButtons.appendChild(btn);
+    }
+
+    // --- 視窗操作邏輯 ---
+    function closePrizeModal() {
+        prizeModal.style.display = 'none';
+    }
+
+    function resetGame() {
+        closePrizeModal();
+        gameState.round++;
+        startRound(); 
+    }
+
+    // --- 剩餘禮物清單功能 ---
+    
+    // 從主畫面按鈕觸發
+    function checkRemainingFromMain() {
+        showRemainList('main');
+    }
+
+    // 顯示清單 (source: 'main' 或 'prize')
+    function showRemainList(source) {
+        listSource = source; // 紀錄來源
+        prizeModal.style.display = 'none'; // 確保中獎視窗暫時隱藏
+        
+        remainListContent.innerHTML = '';
+        let hasRemain = false;
+        
+        gameState.boxes.forEach((prize, index) => {
+            if (!gameState.openedIndices.includes(index)) {
+                const li = document.createElement('li');
+                li.innerHTML = `<span>${prize.icon}</span> ${prize.name}`;
+                remainListContent.appendChild(li);
+                hasRemain = true;
+            }
+        });
+
+        if (!hasRemain) {
+            const li = document.createElement('li');
+            li.textContent = "本輪禮物已全部抽完！";
+            li.style.justifyContent = "center";
+            li.style.color = "#888";
+            remainListContent.appendChild(li);
+        }
+
+        listModal.style.display = 'flex';
+    }
+
+    function closeListModal() {
+        listModal.style.display = 'none';
+        // 如果是從大獎視窗點過來的，關閉時要回到大獎視窗
+        if (listSource === 'prize') {
+            prizeModal.style.display = 'flex';
+        }
+    }
+
+    // 點擊清單外部關閉
+    listModal.addEventListener('click', (e) => {
+        if (e.target === listModal) closeListModal();
+    });
+
+    // --- 規則視窗功能 ---
+    function openRules() {
+        rulesModal.style.display = 'flex';
+    }
+
+    function closeRules() {
+        rulesModal.style.display = 'none';
+    }
+
+    rulesModal.addEventListener('click', (e) => {
+        if (e.target === rulesModal) closeRules();
+    });
+
+    // --- 啟動 ---
+    initGame();
+
+</script>
+
+</body>
+</html>
